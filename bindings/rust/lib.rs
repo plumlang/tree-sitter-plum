@@ -4,10 +4,9 @@
 //! tree-sitter [`Parser`], and then use the parser to parse some code:
 //!
 //! ```
-//! let code = r#"
-//! "#;
+//! let code = "drop(\"Hello, Plumlang!\")\n";
 //! let mut parser = tree_sitter::Parser::new();
-//! let language = tree_sitter_plum::LANGUAGE;
+//! let language = tree_sitter_plumlang::LANGUAGE;
 //! parser
 //!     .set_language(&language.into())
 //!     .expect("Error loading Plumlang parser");

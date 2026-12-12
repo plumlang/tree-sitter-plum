@@ -1,10 +1,26 @@
-# Publish the Node package to npm as @plumlang/tree-sitter-plum when a GitHub
-# release is published, or from Actions > Publish > Run workflow with a tag.
-# It is the source package: installing it compiles the parser with node-gyp
-# (there are no prebuilds). The tag (vX.Y.Z) must match the version in
-# package.json and tree-sitter.json. Needs the NPM_TOKEN secret (an npm
-# automation token for the plumlang organisation); without it the job prints
-# a notice and skips.
+# Publishes the grammar when a GitHub release is published, or from
+# Actions > Publish > Run workflow with a tag:
+#
+#   npm       @plumlang/tree-sitter-plum   NPM_TOKEN secret
+#   crates.io tree-sitter-plumlang         trusted publishing, or the
+#                                          CARGO_REGISTRY_TOKEN secret
+#   PyPI      tree-sitter-plum             trusted publishing (environment pypi)
+#
+# The tag (vX.Y.Z) must match the version in package.json, Cargo.toml,
+# pyproject.toml and tree-sitter.json (`tree-sitter version X.Y.Z` bumps them
+# all). A version that is already on a registry is skipped there, so a run
+# can be repeated after fixing one registry's setup.
+#
+# One-time setup:
+# - crates.io: "tree-sitter-plum" there is an unrelated project, so the crate
+#   is tree-sitter-plumlang. The first upload needs a token: set the
+#   CARGO_REGISTRY_TOKEN secret (scope publish-new and publish-update). Then
+#   add a trusted publisher on the crate's settings page (owner plumlang,
+#   repository tree-sitter-plum, workflow publish.yml, environment crates-io)
+#   and delete the secret; later releases authenticate with OIDC.
+# - PyPI: add a pending trusted publisher for the project tree-sitter-plum
+#   (owner plumlang, repository tree-sitter-plum, workflow publish.yml,
+#   environment pypi).
 name: Publish
 
 on:
@@ -13,20 +29,55 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to publish, such as v0.1.0
+        description: Release tag to publish, such as v1.0.2
         required: true
 
 permissions:
   contents: read
-  id-token: write
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
 
 jobs:
-  publish:
+  version:
+    name: Check the tag against the manifests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - id: v
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG does not match package.json's version, $version"
+            exit 1
+          fi
+          grammar=$(node -p 'require("./tree-sitter.json").metadata.version')
+          cargo=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          python=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          for pair in "tree-sitter.json:$grammar" "Cargo.toml:$cargo" "pyproject.toml:$python"; do
+            if [ "${pair#*:}" != "$version" ]; then
+              echo "::error::${pair%%:*} says ${pair#*:} but package.json says $version"
+              exit 1
+            fi
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  npm:
+    name: npm
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     env:
-      TAG: ${{ inputs.tag || github.event.release.tag_name }}
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - name: NPM_TOKEN
         id: token
@@ -41,21 +92,6 @@ jobs:
           ref: ${{ env.TAG }}
           persist-credentials: false
       - if: steps.token.outputs.skip != 'true'
-        name: The tag matches package.json and tree-sitter.json
-        id: v
-        run: |
-          version=$(node -p 'require("./package.json").version')
-          if [ "$TAG" != "v$version" ]; then
-            echo "::error::tag $TAG does not match package.json's version, $version"
-            exit 1
-          fi
-          grammar=$(node -p 'require("./tree-sitter.json").metadata.version')
-          if [ "$grammar" != "$version" ]; then
-            echo "::error::tree-sitter.json says $grammar but package.json says $version"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - if: steps.token.outputs.skip != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -64,7 +100,6 @@ jobs:
         name: Publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          VERSION: ${{ steps.v.outputs.version }}
         run: |
           if npm view "@plumlang/tree-sitter-plum@$VERSION" version > /dev/null 2>&1; then
             echo "::notice::@plumlang/tree-sitter-plum@$VERSION is already on npm"
@@ -73,3 +108,119 @@ jobs:
           npm pack --dry-run
           npm publish --provenance --access public
           echo "Published [@plumlang/tree-sitter-plum@$VERSION](https://www.npmjs.com/package/@plumlang/tree-sitter-plum/v/$VERSION)" >> "$GITHUB_STEP_SUMMARY"
+
+  crates:
+    name: crates.io
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: crates-io
+      url: https://crates.io/crates/tree-sitter-plumlang
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Already on crates.io?
+        id: exists
+        run: |
+          if curl -sf -A "plumlang/tree-sitter-plum publish workflow" \
+              "https://crates.io/api/v1/crates/tree-sitter-plumlang/$VERSION" > /dev/null; then
+            echo "::notice::tree-sitter-plumlang $VERSION is already on crates.io"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.exists.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - if: steps.exists.outputs.skip != 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - if: steps.exists.outputs.skip != 'true'
+        name: CARGO_REGISTRY_TOKEN
+        id: secret
+        env:
+          SECRET: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ -n "$SECRET" ]; then
+            echo "use=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No CARGO_REGISTRY_TOKEN secret: using crates.io trusted publishing"
+          fi
+      - if: steps.exists.outputs.skip != 'true' && steps.secret.outputs.use != 'true'
+        name: Trusted publishing token
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - if: steps.exists.outputs.skip != 'true'
+        name: Publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          cargo publish
+          echo "Published [tree-sitter-plumlang $VERSION](https://crates.io/crates/tree-sitter-plumlang/$VERSION)" >> "$GITHUB_STEP_SUMMARY"
+
+  sdist:
+    name: Python sdist
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install build twine
+          python -m build --sdist
+          python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-sdist
+          path: dist/
+
+  # One abi3 wheel (CPython 3.10 and later) per platform; the build and test
+  # settings are in pyproject.toml's [tool.cibuildwheel].
+  wheels:
+    name: Python wheels (${{ matrix.os }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - uses: pypa/cibuildwheel@v4.4.0
+        env:
+          CIBW_ARCHS_MACOS: x86_64 arm64
+          CIBW_ARCHS_WINDOWS: AMD64 ARM64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
+  pypi:
+    name: PyPI
+    needs: [sdist, wheels]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/tree-sitter-plum/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist/
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
