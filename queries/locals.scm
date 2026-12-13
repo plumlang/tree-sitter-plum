@@ -38,6 +38,10 @@
 (for_statement
   variable: (identifier) @local.definition.var)
 
+; plant (a, b) = ..., for (k, v) in ...: every name in the pattern
+(tuple_pattern
+  (identifier) @local.definition.var)
+
 (catch_clause
   name: (identifier) @local.definition.var)
 
