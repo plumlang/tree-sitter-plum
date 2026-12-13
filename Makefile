@@ -1,6 +1,6 @@
 LANGUAGE_NAME := tree-sitter-plum
 HOMEPAGE_URL := https://plum.elixpo.com
-VERSION := 1.0.1
+VERSION := 1.0.2
 DESCRIPTION := Tree-sitter grammar for Plumlang
 
 # repository

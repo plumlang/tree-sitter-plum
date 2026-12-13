@@ -1,4 +1,7 @@
 [package]
+# "tree-sitter-plum" on crates.io belongs to an unrelated language (Plum by
+# pyrossh), so the crate is published as tree-sitter-plumlang. npm and PyPI
+# use tree-sitter-plum.
 authors = [ "Elixpo and the Plumlang contributors <hello@elixpo.com>" ]
 autoexamples = false
 categories = [ "parser-implementations", "parsing", "text-editors" ]
@@ -6,15 +9,24 @@ description = "Tree-sitter grammar for Plumlang"
 edition = "2024"
 keywords = [ "incremental", "parsing", "tree-sitter", "plum", "plumlang" ]
 license = "MIT"
-name = "tree-sitter-plum"
+name = "tree-sitter-plumlang"
 readme = "README.md"
 repository = "https://github.com/plumlang/tree-sitter-plum"
 homepage = "https://plum.elixpo.com"
-documentation = "https://plum.elixpo.com/docs/"
-version = "1.0.1"
+version = "1.0.2"
 
 build = "bindings/rust/build.rs"
-include = [ "bindings/rust/*", "grammar.js", "queries/*", "src/*", "tree-sitter.json", "/LICENSE" ]
+include = [
+  "bindings/rust/*",
+  "grammar.js",
+  "queries/*",
+  "src/*",
+  "tree-sitter.json",
+  "/LICENSE",
+  "/LICENSES/preferred/MIT",
+  "/LICENSES/exceptions/*",
+  "/NOTICE",
+]
 
 [lib]
 path = "bindings/rust/lib.rs"

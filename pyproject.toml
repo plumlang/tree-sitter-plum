@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "setuptools.build_meta"
-requires = [ "setuptools>=62.4.0", "wheel" ]
+requires = [ "setuptools>=77", "wheel" ]
 
 [project]
 authors = [ { email = "hello@elixpo.com", name = "Elixpo and the Plumlang contributors" } ]
@@ -11,17 +11,19 @@ classifiers = [
   "Typing :: Typed",
 ]
 description = "Tree-sitter grammar for Plumlang"
-keywords = [ "incremental", "parsing", "tree-sitter", "plum" ]
-license.text = "MIT"
+keywords = [ "incremental", "parsing", "tree-sitter", "plum", "plumlang" ]
+license = "MIT"
+license-files = [ "LICENSE", "NOTICE", "LICENSES/preferred/MIT", "LICENSES/exceptions/*" ]
 name = "tree-sitter-plum"
 readme = "README.md"
 requires-python = ">=3.10"
-version = "1.0.1"
+version = "1.0.2"
 
 [project.urls]
 Homepage = "https://plum.elixpo.com"
 Documentation = "https://plum.elixpo.com/docs/"
 Repository = "https://github.com/plumlang/tree-sitter-plum"
+Issues = "https://github.com/plumlang/tree-sitter-plum/issues"
 
 [project.optional-dependencies]
 core = [ "tree-sitter~=0.24" ]
@@ -29,3 +31,7 @@ core = [ "tree-sitter~=0.24" ]
 [tool.cibuildwheel]
 build = "cp310-*"
 build-frontend = "build"
+test-requires = "tree-sitter"
+test-command = "python -m unittest discover -v -s {project}/bindings/python/tests"
+# Cross-built wheels the runner cannot run.
+test-skip = "*-win_arm64 *-macosx_x86_64"

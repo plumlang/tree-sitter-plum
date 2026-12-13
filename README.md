@@ -174,6 +174,46 @@ console.log(tree.rootNode.toString());
 // Plum.HIGHLIGHTS_QUERY holds queries/highlights.scm
 ```
 
+### Rust
+
+The grammar is published on crates.io as
+[`tree-sitter-plumlang`](https://crates.io/crates/tree-sitter-plumlang)
+from version 1.0.2 (the name `tree-sitter-plum` there belongs to an
+unrelated language). The queries come with it as `HIGHLIGHTS_QUERY`,
+`INJECTIONS_QUERY`, `LOCALS_QUERY` and `TAGS_QUERY`.
+
+```sh
+cargo add tree-sitter tree-sitter-plumlang
+```
+
+```rust
+let mut parser = tree_sitter::Parser::new();
+parser.set_language(&tree_sitter_plumlang::LANGUAGE.into())?;
+let tree = parser.parse("drop(\"Hello, Plumlang!\")\n", None).unwrap();
+println!("{}", tree.root_node().to_sexp());
+```
+
+### Python
+
+The grammar is published on PyPI as
+[`tree-sitter-plum`](https://pypi.org/project/tree-sitter-plum/) from
+version 1.0.2, with wheels for Linux, macOS and Windows (CPython 3.10 and
+later), for [py-tree-sitter](https://github.com/tree-sitter/py-tree-sitter).
+
+```sh
+pip install tree-sitter tree-sitter-plum
+```
+
+```python
+from tree_sitter import Language, Parser
+import tree_sitter_plum
+
+parser = Parser(Language(tree_sitter_plum.language()))
+tree = parser.parse(b'drop("Hello, Plumlang!")\n')
+print(tree.root_node)
+# tree_sitter_plum.HIGHLIGHTS_QUERY holds queries/highlights.scm
+```
+
 ### Other tools
 
 `tree-sitter.json` declares the file type (`plum`), the scope
@@ -194,6 +234,13 @@ script/parse-examples.sh ../plumlang   # every example and test file
 script/check-sample.sh ../plumlang/tests/highlight   # the shared sample
 ```
 
+The Rust and Python bindings have their own tests, which CI runs too:
+
+```sh
+cargo test
+pip install ".[core]" && python -m unittest discover -s bindings/python/tests
+```
+
 `script/check-sample.sh` checks the grammar against Plumlang's shared
 highlighting sample ([`tests/highlight/`](https://github.com/plumlang/plumlang/tree/main/tests/highlight)):
 every keyword in the lexer is a token here, `sample.plum` parses without
@@ -205,11 +252,12 @@ until the grammar knows it.
 The generated `src/` is committed; regenerate it after changing
 `grammar.js`, and CI checks that it matches.
 
-Each GitHub release publishes the npm package
-(`.github/workflows/publish.yml`, with provenance): bump the version in
-`package.json` and `tree-sitter.json` (and the other manifests), merge, then
-create a release tagged `v` and that version. The workflow stops if the tag
-and `package.json` disagree.
+Each GitHub release publishes the grammar to npm, crates.io and PyPI
+(`.github/workflows/publish.yml`; PyPI and crates.io through trusted
+publishing): run `tree-sitter version X.Y.Z` and `tree-sitter generate`,
+merge, then create a release tagged `vX.Y.Z`. The workflow stops if the tag
+and the manifests disagree, and skips a registry that already has the
+version.
 
 The grammar follows the reference lexer (`src/lexer/lexer.c`) and Pratt
 parser (`src/parser/parser.c`) of
