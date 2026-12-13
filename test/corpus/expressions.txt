@@ -354,3 +354,61 @@ else if n < 100 { "medium" } else { "large" }
           (expression_statement
             (string
               (string_content))))))))
+
+================================================================================
+Throw as an expression
+================================================================================
+
+plant t = next() ?? throw ParseError("unexpected end")
+branch half(n: int) -> int => if n > 0 { n } else { throw ValueError("odd") }
+plant check = (n: int) => throw ValueError("no")
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (identifier)
+    (binary_expression
+      (call_expression
+        (identifier)
+        (arguments))
+      (throw_expression
+        (call_expression
+          (identifier)
+          (arguments
+            (string
+              (string_content)))))))
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier)))
+    (type_identifier)
+    (if_expression
+      (binary_expression
+        (identifier)
+        (integer))
+      (block
+        (expression_statement
+          (identifier)))
+      (block
+        (throw_statement
+          (call_expression
+            (identifier)
+            (arguments
+              (string
+                (string_content))))))))
+  (variable_declaration
+    (identifier)
+    (lambda
+      (lambda_parameters
+        (lambda_parameter
+          (identifier)
+          (type_identifier)))
+      (throw_expression
+        (call_expression
+          (identifier)
+          (arguments
+            (string
+              (string_content))))))))

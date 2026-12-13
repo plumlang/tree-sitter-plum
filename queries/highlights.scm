@@ -112,6 +112,9 @@
 (for_statement
   "in" @keyword.repeat)
 
+(range_expression
+  "step" @keyword.repeat)
+
 "return" @keyword.return
 
 [
