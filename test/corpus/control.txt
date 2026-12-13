@@ -405,3 +405,44 @@ finally {
             (arguments
               (string
                 (string_content)))))))))
+
+================================================================================
+Ranges with a step
+================================================================================
+
+for n in 99..=0 step -1 {
+    drop(n)
+}
+plant step = 2
+plant evens = list(0..10 step step * 2)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_statement
+    (identifier)
+    (range_expression
+      (integer)
+      (integer)
+      (unary_expression
+        (integer)))
+    (block
+      (expression_statement
+        (call_expression
+          (identifier)
+          (arguments
+            (identifier))))))
+  (variable_declaration
+    (identifier)
+    (integer))
+  (variable_declaration
+    (identifier)
+    (call_expression
+      (identifier)
+      (arguments
+        (range_expression
+          (integer)
+          (integer)
+          (binary_expression
+            (identifier)
+            (integer)))))))

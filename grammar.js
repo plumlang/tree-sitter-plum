@@ -272,7 +272,9 @@ export default grammar({
 
     return_statement: $ => prec.right(seq('return', optional($._expression))),
 
-    throw_statement: $ => seq('throw', $._expression),
+    // At the start of a statement this is the throw statement; elsewhere a
+    // throw is an expression (`x ?? throw E()`, `else => throw E()`).
+    throw_statement: $ => prec(1, seq('throw', $._expression)),
 
     break_statement: _ => 'break',
 
@@ -290,6 +292,7 @@ export default grammar({
       $.cast_expression,
       $.type_test_expression,
       $.try_expression,
+      $.throw_expression,
       $.spawn_expression,
       $.lambda,
     ),
@@ -350,10 +353,12 @@ export default grammar({
       );
     },
 
+    // `step` is a keyword only here: `99..=0 step -1`.
     range_expression: $ => prec.left(PREC.range, seq(
       field('start', $._expression),
       field('operator', choice('..', '..=')),
       field('end', $._expression),
+      optional(seq('step', field('step', $._expression))),
     )),
 
     cast_expression: $ => prec.left(PREC.as, seq(
@@ -370,6 +375,9 @@ export default grammar({
 
     // `try int(s) ?? 0` is `(try int(s)) ?? 0`.
     try_expression: $ => prec.right(PREC.or, seq('try', $._expression)),
+
+    // `throw` takes the whole expression after it, as the statement does.
+    throw_expression: $ => prec.right(PREC.lambda, seq('throw', $._expression)),
 
     spawn_expression: $ => prec.right(PREC.postfix, seq('spawn', $._expression)),
 
