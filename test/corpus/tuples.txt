@@ -1,0 +1,237 @@
+================================================================================
+Tuple types and values
+================================================================================
+
+branch divmod(a: int, b: int) -> (int, int) => (a // b, a % b)
+plant pair: (str, float?) = ("pi", 3.14)
+plant table: map[(int, int), list[(str, int)]] = {:}
+plant maybe: (int, str)? = none
+plant long = (
+    1,
+    2,
+)
+plant one = (5)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier))
+      (parameter
+        (identifier)
+        (type_identifier)))
+    (tuple_type
+      (type_identifier)
+      (type_identifier))
+    (tuple
+      (binary_expression
+        (identifier)
+        (identifier))
+      (binary_expression
+        (identifier)
+        (identifier))))
+  (variable_declaration
+    (identifier)
+    (tuple_type
+      (type_identifier)
+      (optional_type
+        (type_identifier)))
+    (tuple
+      (string
+        (string_content))
+      (float)))
+  (variable_declaration
+    (identifier)
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (tuple_type
+          (type_identifier)
+          (type_identifier))
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (tuple_type
+              (type_identifier)
+              (type_identifier))))))
+    (map))
+  (variable_declaration
+    (identifier)
+    (optional_type
+      (tuple_type
+        (type_identifier)
+        (type_identifier)))
+    (none))
+  (variable_declaration
+    (identifier)
+    (tuple
+      (integer)
+      (integer)))
+  (variable_declaration
+    (identifier)
+    (parenthesized_expression
+      (integer))))
+
+================================================================================
+Brackets around one type
+================================================================================
+
+plant f: ((int) -> int)? = none
+plant g: (int, int) -> (int, int) = (a, b) => (b, a)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (identifier)
+    (optional_type
+      (parenthesized_type
+        (function_type
+          (parameter_types
+            (type_identifier))
+          (type_identifier))))
+    (none))
+  (variable_declaration
+    (identifier)
+    (function_type
+      (parameter_types
+        (type_identifier)
+        (type_identifier))
+      (tuple_type
+        (type_identifier)
+        (type_identifier)))
+    (lambda
+      (lambda_parameters
+        (lambda_parameter
+          (identifier))
+        (lambda_parameter
+          (identifier)))
+      (tuple
+        (identifier)
+        (identifier)))))
+
+================================================================================
+Numbered items
+================================================================================
+
+drop(pair.0, pair?.1, nested.0.1, 1.5)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (member_expression
+          (identifier)
+          (integer))
+        (member_expression
+          (identifier)
+          (integer))
+        (member_expression
+          (member_expression
+            (identifier)
+            (integer))
+          (integer))
+        (float)))))
+
+================================================================================
+Taking tuples apart
+================================================================================
+
+plant (q, r) = divmod(17, 5)
+root ((low, high), _) = ((1, 10), "range")
+(q, r) = (r, q)
+for (name, score) in results { }
+for i, (name, _) in results.enumerate() { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (tuple_pattern
+      (identifier)
+      (identifier))
+    (call_expression
+      (identifier)
+      (arguments
+        (integer)
+        (integer))))
+  (constant_declaration
+    (tuple_pattern
+      (tuple_pattern
+        (identifier)
+        (identifier))
+      (wildcard))
+    (tuple
+      (tuple
+        (integer)
+        (integer))
+      (string
+        (string_content))))
+  (assignment_statement
+    (tuple
+      (identifier)
+      (identifier))
+    (tuple
+      (identifier)
+      (identifier)))
+  (for_statement
+    (tuple_pattern
+      (identifier)
+      (identifier))
+    (identifier)
+    (block))
+  (for_statement
+    (identifier)
+    (tuple_pattern
+      (identifier)
+      (wildcard))
+    (call_expression
+      (member_expression
+        (identifier)
+        (identifier))
+      (arguments))
+    (block)))
+
+================================================================================
+Tuple patterns in match
+================================================================================
+
+plant where = match p { (0, 0) => "origin", (_, 0) => "x", (x, y) => "{x}" }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (identifier)
+    (match_expression
+      (identifier)
+      (match_block
+        (match_arm
+          (tuple
+            (integer)
+            (integer))
+          (expression_statement
+            (string
+              (string_content))))
+        (match_arm
+          (tuple
+            (wildcard)
+            (integer))
+          (expression_statement
+            (string
+              (string_content))))
+        (match_arm
+          (tuple
+            (identifier)
+            (identifier))
+          (expression_statement
+            (string
+              (interpolation
+                (identifier)))))))))

@@ -150,7 +150,7 @@ export default grammar({
 
     variable_declaration: $ => seq(
       'plant',
-      field('name', $.identifier),
+      field('name', choice($.identifier, $.tuple_pattern)),
       optional(seq(':', field('type', $._type))),
       '=',
       field('value', $._expression),
@@ -158,7 +158,7 @@ export default grammar({
 
     constant_declaration: $ => seq(
       'root',
-      field('name', $.identifier),
+      field('name', choice($.identifier, $.tuple_pattern)),
       optional(seq(':', field('type', $._type))),
       '=',
       field('value', $._expression),
@@ -241,8 +241,8 @@ export default grammar({
 
     for_statement: $ => seq(
       'for',
-      field('variable', choice($.identifier, $.wildcard)),
-      optional(seq(',', field('variable', choice($.identifier, $.wildcard)))),
+      field('variable', choice($.identifier, $.wildcard, $.tuple_pattern)),
+      optional(seq(',', field('variable', choice($.identifier, $.wildcard, $.tuple_pattern)))),
       'in',
       field('iterable', $._expression),
       field('body', $.block),
@@ -311,6 +311,7 @@ export default grammar({
       $.list,
       $.map,
       $.parenthesized_expression,
+      $.tuple,
       $.call_expression,
       $.index_expression,
       $.member_expression,
@@ -319,6 +320,26 @@ export default grammar({
     ),
 
     parenthesized_expression: $ => seq('(', $._expression, ')'),
+
+    // (a, b): two or more items; a trailing ',' only after the second.
+    tuple: $ => seq(
+      '(',
+      $._expression,
+      repeat1(seq(',', $._expression)),
+      optional(','),
+      ')',
+    ),
+
+    // The names `plant (a, b) = ...` and `for (k, v) in` take a tuple apart into.
+    tuple_pattern: $ => seq(
+      '(',
+      $._tuple_pattern_item,
+      repeat1(seq(',', $._tuple_pattern_item)),
+      optional(','),
+      ')',
+    ),
+
+    _tuple_pattern_item: $ => choice($.identifier, $.wildcard, $.tuple_pattern),
 
     unary_expression: $ => choice(
       prec(PREC.unary, seq(field('operator', choice('-', '~')), field('operand', $._expression))),
@@ -404,7 +425,8 @@ export default grammar({
     member_expression: $ => prec(PREC.postfix, seq(
       field('object', $._expression),
       field('operator', choice('.', '?.')),
-      field('field', $.identifier),
+      // pair.0: a tuple's item, by number
+      field('field', choice($.identifier, $.integer)),
     )),
 
     lambda: $ => prec.right(PREC.lambda, seq(
@@ -505,8 +527,22 @@ export default grammar({
       $.generic_type,
       $.optional_type,
       $.function_type,
+      $.tuple_type,
+      $.parenthesized_type,
       alias('none', $.none),
     ),
+
+    // (int, str): a tuple of two or more types
+    tuple_type: $ => seq(
+      '(',
+      $._type,
+      repeat1(seq(',', $._type)),
+      optional(','),
+      ')',
+    ),
+
+    // (T) is T: ((int) -> int)? is an optional function
+    parenthesized_type: $ => seq('(', $._type, ')'),
 
     // shapes.Circle: a type from an imported module
     scoped_type: $ => prec(PREC.postfix + 1, seq(
@@ -523,7 +559,14 @@ export default grammar({
     type_arguments: $ => seq('[', commaSep($._type), ']'),
 
     optional_type: $ => prec(PREC.postfix + 1, seq(
-      choice(alias($.identifier, $.type_identifier), $.scoped_type, $.generic_type, alias('none', $.none)),
+      choice(
+        alias($.identifier, $.type_identifier),
+        $.scoped_type,
+        $.generic_type,
+        $.tuple_type,
+        $.parenthesized_type,
+        alias('none', $.none),
+      ),
       '?',
     )),
 

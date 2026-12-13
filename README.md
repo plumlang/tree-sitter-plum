@@ -41,6 +41,9 @@ unwrapping, `for` / `while` (ranges with a `step`, as `99..=0 step -1`),
 `try` / `catch` / `finally`, `try` expressions and `throw` used as a value
 (`throw_expression`, as in `x ?? throw E()`), `seed` imports (modules, aliases, name lists, relative paths),
 type annotations (optionals, generics, function types, module types),
+tuples (`tuple_type` `(int, str)`, `tuple` values, items by number as in
+`pair.0.1`, `tuple_pattern` in `plant (a, b) = ...` and `for (k, v) in`,
+tuple patterns in `match`, and `parenthesized_type` for `((int) -> int)?`),
 optional chaining (`?.`, `??`) and `spawn`.
 
 A statement ends at the end of its line. A small external scanner
