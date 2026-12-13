@@ -301,6 +301,7 @@ export default grammar({
       $.integer,
       $.float,
       $.string,
+      $.raw_string,
       $.boolean,
       $.none,
       $.wildcard,
@@ -437,13 +438,23 @@ export default grammar({
       field('body', $.match_block),
     ),
 
+    // Arms end at a newline or a `,`, so several fit on one line:
+    // `match n { 0 => "none", 1, 2 => "few", else => "many" }`. (In an arm,
+    // a `,` between patterns comes before the `=>`, one between arms after
+    // its body.) A newline after a `,` is never a token.
     match_block: $ => seq(
       '{',
-      repeat(seq($.match_arm, $._newline)),
-      optional($.match_arm),
-      // `else` may follow the last arm without a newline token: the scanner
-      // never ends a line before `else`.
-      optional(seq(alias($.else_arm, $.match_arm), optional($._newline))),
+      repeat(seq($.match_arm, choice(',', $._newline))),
+      optional(choice(
+        $.match_arm,
+        // `else` may follow the last arm without a newline token: the
+        // scanner never ends a line before `else`.
+        seq(
+          optional($.match_arm),
+          alias($.else_arm, $.match_arm),
+          optional(choice(',', $._newline)),
+        ),
+      )),
       '}',
     ),
 
@@ -572,6 +583,15 @@ export default grammar({
       choice(/[ntr0\\"{}]/, /u\{[0-9a-fA-F]{1,6}\}/),
     )),
 
+    // r"C:\dir\" and r"""{"key": 1}""": no escapes and no interpolation.
+    // r"..." ends at the next `"` and stays on its line; r"""...""" ends at
+    // the first `"""`. The `r` is a prefix only at the start of a token
+    // (`bar"x"` is a name and a string), which the longest match gives.
+    raw_string: _ => token(choice(
+      seq('r"', /[^"\n]*/, '"'),
+      seq('r"""', /([^"]|"[^"]|""[^"])*/, '"""'),
+    )),
+
     // "{x}", "{price:.2}", "{name:>6}"
     interpolation: $ => seq(
       '{',
@@ -580,7 +600,23 @@ export default grammar({
       '}',
     ),
 
-    format_specifier: _ => token(seq(':', /[^}"\n]+/)),
+    // `:` and the format text; a `{...}` in it is an expression for the
+    // width or the precision: "{name:<{width}}", "{x:>{w}.{p + 1}f}".
+    format_specifier: $ => seq(
+      token(seq(':', /[^{}"\n]*/)),
+      repeat(seq(
+        alias($.format_expression, $.interpolation),
+        optional($._format_text),
+      )),
+    ),
+
+    format_expression: $ => seq(
+      token.immediate('{'),
+      field('expression', $._expression),
+      '}',
+    ),
+
+    _format_text: _ => token.immediate(prec(1, /[^{}"\n]+/)),
 
     // `#`, then anything but a second `#`, or `###` and more. (`#[` starts
     // a block comment, which the external scanner sees first.)

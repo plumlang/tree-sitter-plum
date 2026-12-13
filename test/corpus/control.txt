@@ -260,6 +260,95 @@ plant grade = match score {
               (string_content))))))))
 
 ================================================================================
+Match arms on one line
+================================================================================
+
+plant short = match count { 0 => "none", 1, 2 => "few", else => "many" }
+plant size = match n { 0 => "empty", _ => "some", }
+plant word = match n {
+    0 => "zero",
+    1, 2 => { drop(n) },
+    else => "many",
+}
+plant last = match n { 1 => "one", else => "other", }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (identifier)
+    (match_expression
+      (identifier)
+      (match_block
+        (match_arm
+          (integer)
+          (expression_statement
+            (string
+              (string_content))))
+        (match_arm
+          (integer)
+          (integer)
+          (expression_statement
+            (string
+              (string_content))))
+        (match_arm
+          (expression_statement
+            (string
+              (string_content)))))))
+  (variable_declaration
+    (identifier)
+    (match_expression
+      (identifier)
+      (match_block
+        (match_arm
+          (integer)
+          (expression_statement
+            (string
+              (string_content))))
+        (match_arm
+          (wildcard)
+          (expression_statement
+            (string
+              (string_content)))))))
+  (variable_declaration
+    (identifier)
+    (match_expression
+      (identifier)
+      (match_block
+        (match_arm
+          (integer)
+          (expression_statement
+            (string
+              (string_content))))
+        (match_arm
+          (integer)
+          (integer)
+          (block
+            (expression_statement
+              (call_expression
+                (identifier)
+                (arguments
+                  (identifier))))))
+        (match_arm
+          (expression_statement
+            (string
+              (string_content)))))))
+  (variable_declaration
+    (identifier)
+    (match_expression
+      (identifier)
+      (match_block
+        (match_arm
+          (integer)
+          (expression_statement
+            (string
+              (string_content))))
+        (match_arm
+          (expression_statement
+            (string
+              (string_content))))))))
+
+================================================================================
 Try, catch and finally
 ================================================================================
 
