@@ -9,5 +9,6 @@
   (arguments)
   (parameters)
   (string)
+  (raw_string)
   (block_comment)
 ] @fold

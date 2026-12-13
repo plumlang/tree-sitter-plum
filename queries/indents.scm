@@ -23,4 +23,5 @@
   (block_comment)
   (doc_comment)
   (string)
+  (raw_string)
 ] @indent.auto

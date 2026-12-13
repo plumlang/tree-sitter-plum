@@ -72,6 +72,10 @@
         "named": true
       },
       {
+        "type": "raw_string",
+        "named": true
+      },
+      {
         "type": "self",
         "named": true
       },
@@ -677,6 +681,21 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "format_specifier",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "interpolation",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -2157,10 +2176,6 @@
     "named": false
   },
   {
-    "type": "format_specifier",
-    "named": true
-  },
-  {
     "type": "good",
     "named": false
   },
@@ -2207,6 +2222,10 @@
   {
     "type": "plant",
     "named": false
+  },
+  {
+    "type": "raw_string",
+    "named": true
   },
   {
     "type": "relative_path",

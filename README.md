@@ -30,10 +30,13 @@ The whole language as the reference implementation parses it: comments
 (`#` lines, nested `#[ ... ]#` block comments and `##` doc comments, as
 `comment`, `block_comment` and `doc_comment`),
 integers in every base, floats, strings with escapes, `{interpolation}` and
-`{value:format}`, `"""` multi-line strings, every operator at the reference
+`{value:format}` (with a nested `{width}` or `{precision}`, as in
+`"{x:>{w}.{p}f}"`), `"""` multi-line strings, raw strings `r"..."` and
+`r"""..."""` (`raw_string`), every operator at the reference
 parser's precedence, declarations (`plant`, `root`, `branch`, `tree`,
 `trait`, `kind`), inheritance and traits, fields with defaults and `weak`,
-lambdas, `if` / `match` as statements and expressions, `if plant`
+lambdas, `if` / `match` as statements and expressions (match arms on their
+own lines or separated by commas), `if plant`
 unwrapping, `for` / `while`, `try` / `catch` / `finally` and `try`
 expressions, `seed` imports (modules, aliases, name lists, relative paths),
 type annotations (optionals, generics, function types, module types),

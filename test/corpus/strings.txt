@@ -118,6 +118,61 @@ drop("{price:.2} [{name:>6}] [{name:<6}] {255:x}")
             (format_specifier)))))))
 
 ================================================================================
+Nested widths and precisions in formats
+================================================================================
+
+drop("{name:<{width}}|{ratio:>{width}.{count + 2}f}|{n:{w * 2}}")
+drop("{x:*^{w}} {x: >{w} }")
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (string
+          (interpolation
+            (identifier)
+            (format_specifier
+              (interpolation
+                (identifier))))
+          (string_content)
+          (interpolation
+            (identifier)
+            (format_specifier
+              (interpolation
+                (identifier))
+              (interpolation
+                (binary_expression
+                  (identifier)
+                  (integer)))))
+          (string_content)
+          (interpolation
+            (identifier)
+            (format_specifier
+              (interpolation
+                (binary_expression
+                  (identifier)
+                  (integer)))))))))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (string
+          (interpolation
+            (identifier)
+            (format_specifier
+              (interpolation
+                (identifier))))
+          (string_content)
+          (interpolation
+            (identifier)
+            (format_specifier
+              (interpolation
+                (identifier)))))))))
+
+================================================================================
 Multi-line strings
 ================================================================================
 
@@ -142,3 +197,44 @@ plant inline = """no newline"""
     (identifier)
     (string
       (string_content))))
+
+================================================================================
+Raw strings
+================================================================================
+
+plant pattern = r"^\d+(\.\d*)?{2,3} # not a comment"
+plant folder = r"C:\plum\"
+plant empty = r""
+plant doc = r"""{"name": "plum", "path": "C:\plum\"}"""
+plant block = r"""
+    \n stays, {braces} stay, "quotes" and ""doubled"" too
+    """
+drop(r"{a}" + "{a}")
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (identifier)
+    (raw_string))
+  (variable_declaration
+    (identifier)
+    (raw_string))
+  (variable_declaration
+    (identifier)
+    (raw_string))
+  (variable_declaration
+    (identifier)
+    (raw_string))
+  (variable_declaration
+    (identifier)
+    (raw_string))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (binary_expression
+          (raw_string)
+          (string
+            (interpolation
+              (identifier))))))))
