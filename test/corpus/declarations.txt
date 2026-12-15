@@ -258,3 +258,77 @@ kind Trailing {
         (identifier))
       (kind_case
         (identifier)))))
+
+================================================================================
+Foreign blocks
+================================================================================
+
+foreign "libm.so.6", "libm.dylib", "msvcrt" {
+    branch cos(x: float) -> float
+    branch pow(x: float, y: float) -> float
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (foreign_declaration
+    (string
+      (string_content))
+    (string
+      (string_content))
+    (string
+      (string_content))
+    (block
+      (function_declaration
+        (identifier)
+        (parameters
+          (parameter
+            (identifier)
+            (type_identifier)))
+        (type_identifier))
+      (function_declaration
+        (identifier)
+        (parameters
+          (parameter
+            (identifier)
+            (type_identifier))
+          (parameter
+            (identifier)
+            (type_identifier)))
+        (type_identifier)))))
+
+================================================================================
+Foreign is a name everywhere else
+================================================================================
+
+plant foreign = 1
+foreign = foreign + 1
+drop(foreign, f(foreign: 2), (foreign) => foreign)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (identifier)
+    (integer))
+  (assignment_statement
+    (identifier)
+    (binary_expression
+      (identifier)
+      (integer)))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (identifier)
+        (call_expression
+          (identifier)
+          (arguments
+            (keyword_argument
+              (identifier)
+              (integer))))
+        (lambda
+          (lambda_parameters
+            (lambda_parameter
+              (identifier)))
+          (identifier))))))
