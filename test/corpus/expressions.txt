@@ -173,9 +173,10 @@ self.balance
       (arguments)))
   (expression_statement
     (call_expression
-      (index_expression
-        (identifier)
-        (identifier))
+      (generic_type
+        (type_identifier)
+        (type_arguments
+          (type_identifier)))
       (arguments)))
   (expression_statement
     (call_expression
@@ -412,3 +413,139 @@ plant check = (n: int) => throw ValueError("no")
           (arguments
             (string
               (string_content))))))))
+
+================================================================================
+Open-ended slices
+================================================================================
+
+drop(xs[1..], xs[..2], xs[..=1], xs[from..], xs[..from + 1], xs[len(xs) - 1..])
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (index_expression
+          (identifier)
+          (range_expression
+            (integer)))
+        (index_expression
+          (identifier)
+          (range_expression
+            (integer)))
+        (index_expression
+          (identifier)
+          (range_expression
+            (integer)))
+        (index_expression
+          (identifier)
+          (range_expression
+            (identifier)))
+        (index_expression
+          (identifier)
+          (range_expression
+            (binary_expression
+              (identifier)
+              (integer))))
+        (index_expression
+          (identifier)
+          (range_expression
+            (binary_expression
+              (call_expression
+                (identifier)
+                (arguments
+                  (identifier)))
+              (integer))))))))
+
+================================================================================
+An open range in a list (a checker error, E0418)
+================================================================================
+
+drop([1..], [a, b..])
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (list
+          (range_expression
+            (integer)))
+        (list
+          (identifier)
+          (range_expression
+            (identifier)))))))
+
+================================================================================
+Channel types
+================================================================================
+
+plant pairs = Channel[(int, str)]()
+plant maps = Channel[map[str, int]](capacity: 2)
+plant maybe = Channel[int?]()
+plant fns = Channel[(int) -> int]()
+plant item = Channel[0]
+drop(Channel)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (identifier)
+    (call_expression
+      (generic_type
+        (type_identifier)
+        (type_arguments
+          (tuple_type
+            (type_identifier)
+            (type_identifier))))
+      (arguments)))
+  (variable_declaration
+    (identifier)
+    (call_expression
+      (generic_type
+        (type_identifier)
+        (type_arguments
+          (generic_type
+            (type_identifier)
+            (type_arguments
+              (type_identifier)
+              (type_identifier)))))
+      (arguments
+        (keyword_argument
+          (identifier)
+          (integer)))))
+  (variable_declaration
+    (identifier)
+    (call_expression
+      (generic_type
+        (type_identifier)
+        (type_arguments
+          (optional_type
+            (type_identifier))))
+      (arguments)))
+  (variable_declaration
+    (identifier)
+    (call_expression
+      (generic_type
+        (type_identifier)
+        (type_arguments
+          (function_type
+            (parameter_types
+              (type_identifier))
+            (type_identifier))))
+      (arguments)))
+  (variable_declaration
+    (identifier)
+    (index_expression
+      (identifier)
+      (integer)))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (identifier)))))

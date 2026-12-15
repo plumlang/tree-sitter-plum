@@ -13,7 +13,9 @@
  * grammar can end a statement, which gives the same result: inside brackets
  * and after an operator a newline is never valid, so it is skipped as
  * whitespace. `else`, `catch` and `finally` may start the line after a `}`,
- * so the scanner does not end the statement before them.
+ * so the scanner does not end the statement before them, nor before a line
+ * that starts with `.name` or `?.name`, which continues a method chain
+ * (spec 2.3).
  */
 
 /// <reference types="tree-sitter-cli/dsl" />
@@ -83,11 +85,13 @@ export default grammar({
 
   supertypes: $ => [$._statement, $._expression, $._type],
 
-  inline: $ => [$._member, $._primary_expression],
+  inline: $ => [$._member, $._primary_expression, $._name],
 
   conflicts: $ => [
     // `(x)` may be a parenthesized name or the parameters of `(x) => ...`.
     [$._expression, $.lambda_parameter],
+    // `Channel[` starts `Channel[T](...)` or an index: the `](` decides.
+    [$._expression, $.channel_type],
   ],
 
   rules: {
@@ -105,6 +109,7 @@ export default grammar({
       $.tree_declaration,
       $.trait_declaration,
       $.kind_declaration,
+      $.foreign_declaration,
       $.for_statement,
       $.while_statement,
       $.try_statement,
@@ -217,6 +222,17 @@ export default grammar({
       optional(seq('=', field('default', $._expression))),
     ),
 
+    // foreign "libm.so.6", "libm.dylib" { branch cos(x: float) -> float }
+    // C functions (spec 15). `foreign` is a keyword only here, before a
+    // string. The parser takes the block anywhere and any statement in it;
+    // what may go where is the checker's to say (E0801, E0802).
+    foreign_declaration: $ => seq(
+      'foreign',
+      field('library', $.string),
+      repeat(seq(',', field('library', $.string))),
+      field('body', $.block),
+    ),
+
     // kind Name { Case, Case(name: type) } -- cases split by ',' or newlines
     kind_declaration: $ => seq(
       'kind',
@@ -248,9 +264,10 @@ export default grammar({
       field('body', $.block),
     ),
 
+    // while x > 0 { ... } | while plant line = ask() { ... }
     while_statement: $ => seq(
       'while',
-      field('condition', $._expression),
+      field('condition', choice($._expression, $.plant_binding)),
       field('body', $.block),
     ),
 
@@ -299,6 +316,9 @@ export default grammar({
 
     _primary_expression: $ => choice(
       $.identifier,
+      // Keywords in one place only, and names everywhere else.
+      alias('foreign', $.identifier),
+      alias('Channel', $.identifier),
       $.self,
       $.super,
       $.integer,
@@ -402,15 +422,29 @@ export default grammar({
 
     spawn_expression: $ => prec.right(PREC.postfix, seq('spawn', $._expression)),
 
-    call_expression: $ => prec(PREC.postfix, seq(
-      field('function', $._expression),
-      field('arguments', $.arguments),
-    )),
+    call_expression: $ => choice(
+      prec(PREC.postfix, seq(
+        field('function', $._expression),
+        field('arguments', $.arguments),
+      )),
+      // Channel[T](...): T is a type, any type (`Channel[int?]()`).
+      prec.dynamic(1, seq(
+        field('function', alias($.channel_type, $.generic_type)),
+        field('arguments', $.arguments),
+      )),
+    ),
+
+    channel_type: $ => seq(
+      field('name', alias('Channel', $.type_identifier)),
+      field('arguments', alias($.channel_type_argument, $.type_arguments)),
+    ),
+
+    channel_type_argument: $ => seq('[', $._type, ']'),
 
     arguments: $ => seq('(', commaSep(choice($._expression, $.keyword_argument)), ')'),
 
     keyword_argument: $ => seq(
-      field('name', $.identifier),
+      field('name', $._name),
       ':',
       field('value', $._expression),
     ),
@@ -418,8 +452,25 @@ export default grammar({
     index_expression: $ => prec(PREC.postfix, seq(
       field('object', $._expression),
       '[',
-      field('index', $._expression),
+      field('index', choice(
+        $._expression,
+        alias($.range_from, $.range_expression),
+        alias($.range_to, $.range_expression),
+      )),
       ']',
+    )),
+
+    // xs[1..]: a range without its end, only before a `]` (a slice; the
+    // checker allows it nowhere else, E0418).
+    range_from: $ => prec.left(PREC.range, seq(
+      field('start', $._expression),
+      field('operator', '..'),
+    )),
+
+    // xs[..3], xs[..=2]: a range from the start, only as a slice.
+    range_to: $ => prec.left(PREC.range, seq(
+      field('operator', choice('..', '..=')),
+      field('end', $._expression),
     )),
 
     member_expression: $ => prec(PREC.postfix, seq(
@@ -438,7 +489,7 @@ export default grammar({
     lambda_parameters: $ => seq('(', commaSep($.lambda_parameter), ')'),
 
     lambda_parameter: $ => seq(
-      field('name', $.identifier),
+      field('name', $._name),
       optional(seq(':', field('type', $._type))),
     ),
 
@@ -501,7 +552,20 @@ export default grammar({
       field('body', choice($.block, $._statement)),
     ),
 
-    list: $ => seq('[', commaSep($._expression), ']'),
+    list: $ => seq(
+      '[',
+      optional(choice(
+        seq(
+          $._expression,
+          repeat(seq(',', $._expression)),
+          optional(seq(',', optional(alias($.range_from, $.range_expression)))),
+        ),
+        // [1..] parses, as in the reference parser; the checker rejects it
+        // (E0418). It may only come last, right before the `]`.
+        alias($.range_from, $.range_expression),
+      )),
+      ']',
+    ),
 
     map: $ => seq(
       '{',
@@ -583,6 +647,13 @@ export default grammar({
     // ------------------------------------------------------------------
 
     identifier: _ => IDENT,
+
+    // A name that may be spelled like a keyword of one place.
+    _name: $ => choice(
+      $.identifier,
+      alias('foreign', $.identifier),
+      alias('Channel', $.identifier),
+    ),
 
     self: _ => 'self',
 

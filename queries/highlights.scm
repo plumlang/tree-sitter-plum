@@ -91,6 +91,9 @@
 
 "weak" @keyword.modifier
 
+; foreign "libm.so.6" { ... }: C functions (a name everywhere else)
+"foreign" @keyword.modifier
+
 "seed" @keyword.import
 
 (seed_statement
