@@ -8,6 +8,8 @@
  * Blank lines and comment lines after it are left to the extras. When the
  * next word after the line break is `else`, `catch` or `finally`, no newline
  * is emitted, so those may start the line after a `}` (parser.c match_else).
+ * Nor is one emitted when the next line starts with `.name` or `?.name`:
+ * it continues a method chain (spec 2.3, lexer.c next_line_continues).
  * The newline token is empty, at the start of the next line (see
  * scan_newline).
  *
@@ -86,6 +88,19 @@ static bool at_continuation_word(TSLexer *lexer) {
         }
     }
     return false;
+}
+
+/* Is the next line a link of a method chain, `.name` or `?.name`? */
+static bool at_chain_link(TSLexer *lexer) {
+    if (lexer->lookahead == '?') {
+        advance(lexer);
+    }
+    if (lexer->lookahead != '.') {
+        return false;
+    }
+    advance(lexer);
+    int32_t c = lexer->lookahead;
+    return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c >= 0x80;
 }
 
 /*
@@ -181,7 +196,8 @@ static bool scan_newline(TSLexer *lexer, const bool *valid_symbols) {
         }
     }
 
-    /* Look past blank lines and comments for `else`, `catch`, `finally`. */
+    /* Look past blank lines and comments for `else`, `catch`, `finally`,
+     * or a `.name` that continues a chain. */
     for (;;) {
         int32_t c = lexer->lookahead;
         if (lexer->eof(lexer)) {
@@ -198,6 +214,9 @@ static bool scan_newline(TSLexer *lexer, const bool *valid_symbols) {
         } else {
             break;
         }
+    }
+    if (lexer->lookahead == '.' || lexer->lookahead == '?') {
+        return !at_chain_link(lexer);
     }
     return !at_continuation_word(lexer);
 }

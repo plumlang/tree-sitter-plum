@@ -36,8 +36,11 @@ integers in every base, floats, strings with escapes, `{interpolation}` and
 parser's precedence, declarations (`plant`, `root`, `branch`, `tree`,
 `trait`, `kind`), inheritance and traits, fields with defaults and `weak`,
 lambdas, `if` / `match` as statements and expressions (match arms on their
-own lines or separated by commas), `if plant`
+own lines or separated by commas), `if plant` and `while plant`
 unwrapping, `for` / `while` (ranges with a `step`, as `99..=0 step -1`),
+open-ended slices (`xs[1..]`, `xs[..2]`), `Channel[T]()` with any type `T`
+(`Channel[int?]()`, as a `generic_type`), `foreign` blocks of C functions
+(`foreign_declaration`; `foreign` stays a name everywhere else),
 `try` / `catch` / `finally`, `try` expressions and `throw` used as a value
 (`throw_expression`, as in `x ?? throw E()`), `seed` imports (modules, aliases, name lists, relative paths),
 type annotations (optionals, generics, function types, module types),
@@ -49,7 +52,8 @@ optional chaining (`?.`, `??`) and `spawn`.
 A statement ends at the end of its line. A small external scanner
 (`src/scanner.c`) emits a newline token only where a statement can end, so
 lines continue inside `(`, `[` and after an operator, as in the reference
-lexer, and `else`, `catch` and `finally` may start the line after a `}`.
+lexer, `else`, `catch` and `finally` may start the line after a `}`, and a
+line that starts with `.name` or `?.name` continues a method chain.
 
 Every valid `.plum` file in the Plumlang repository's `examples/` and
 `tests/lang/` parses without an `ERROR` or `MISSING` node; CI checks this on

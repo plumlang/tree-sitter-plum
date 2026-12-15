@@ -151,3 +151,63 @@ plant total = price
 --------------------------------------------------------------------------------
 
 
+
+================================================================================
+A line starting with .name continues a method chain
+================================================================================
+
+plant total = xs
+    .map((x) => x * 2)
+    # a comment between the links
+
+    .filter((x) => x > 2)
+    .sum()
+drop(total)
+plant up = name
+    ?.upper()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (variable_declaration
+    (identifier)
+    (call_expression
+      (member_expression
+        (call_expression
+          (member_expression
+            (call_expression
+              (member_expression
+                (identifier)
+                (identifier))
+              (arguments
+                (lambda
+                  (lambda_parameters
+                    (lambda_parameter
+                      (identifier)))
+                  (binary_expression
+                    (identifier)
+                    (integer)))))
+            (comment)
+            (identifier))
+          (arguments
+            (lambda
+              (lambda_parameters
+                (lambda_parameter
+                  (identifier)))
+              (binary_expression
+                (identifier)
+                (integer)))))
+        (identifier))
+      (arguments)))
+  (expression_statement
+    (call_expression
+      (identifier)
+      (arguments
+        (identifier))))
+  (variable_declaration
+    (identifier)
+    (call_expression
+      (member_expression
+        (identifier)
+        (identifier))
+      (arguments))))

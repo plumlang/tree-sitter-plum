@@ -446,3 +446,47 @@ plant evens = list(0..10 step step * 2)
           (binary_expression
             (identifier)
             (integer)))))))
+
+================================================================================
+While plant
+================================================================================
+
+while plant line = ask() {
+    lines += 1
+}
+while plant next = tasks.peek() {
+    drop(tasks.pop(), next)
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (while_statement
+    (plant_binding
+      (identifier)
+      (call_expression
+        (identifier)
+        (arguments)))
+    (block
+      (assignment_statement
+        (identifier)
+        (integer))))
+  (while_statement
+    (plant_binding
+      (identifier)
+      (call_expression
+        (member_expression
+          (identifier)
+          (identifier))
+        (arguments)))
+    (block
+      (expression_statement
+        (call_expression
+          (identifier)
+          (arguments
+            (call_expression
+              (member_expression
+                (identifier)
+                (identifier))
+              (arguments))
+            (identifier)))))))
